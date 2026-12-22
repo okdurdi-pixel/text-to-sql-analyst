@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Queryline — natural-language analytics</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fafafa;--surface:#fff;--ink:#18181b;--muted:#71717a;--line:#e4e4e7;--accent:#0f766e;--accent-soft:#f0fdfa;--warn:#b45309}
+*{box-sizing:border-box;margin:0}
+body{font-family:Inter,system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.5}
+.mono{font-family:"IBM Plex Mono",monospace}
+header{display:flex;align-items:center;gap:16px;padding:16px 24px;border-bottom:1px solid var(--line);background:var(--surface)}
+.logo{display:flex;align-items:center;gap:8px;font-weight:700;font-size:16px}
+.logo svg{color:var(--accent)}
+header .sub{color:var(--muted);font-size:13px}
+header .spacer{flex:1}
+.badge{border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:12px;color:var(--muted);background:var(--surface)}
+.layout{display:grid;grid-template-columns:232px 1fr 320px;min-height:calc(100vh - 65px)}
+nav{border-right:1px solid var(--line);padding:16px;background:var(--surface)}
+nav h3,.inspector h3{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:16px 0 8px}
+nav h3:first-child{margin-top:0}
+.preset{display:block;width:100%;text-align:left;background:none;border:1px solid transparent;border-radius:6px;padding:8px;font:inherit;font-size:13px;cursor:pointer;color:var(--ink)}
+.preset:hover{border-color:var(--line);background:var(--bg)}
+.preset.active{border-color:var(--accent);background:var(--accent-soft)}
+.schema{font-size:12px;color:var(--muted)}
+.schema b{color:var(--ink);font-weight:600}
+main{padding:24px;min-width:0}
+.ask{display:flex;gap:8px;margin-bottom:16px}
+.ask input{flex:1;padding:10px 12px;border:1px solid var(--line);border-radius:6px;font:inherit;background:var(--surface)}
+.ask input:focus{outline:2px solid var(--accent);outline-offset:-1px}
+.ask button{padding:10px 20px;border:1px solid var(--accent);background:var(--accent);color:#fff;border-radius:6px;font:inherit;font-weight:600;cursor:pointer}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:16px;margin-bottom:16px}
+.card h2{font-size:13px;font-weight:600;margin-bottom:8px;display:flex;gap:8px;align-items:center}
+.card h2 svg{color:var(--accent)}
+.sql{font-family:"IBM Plex Mono",monospace;font-size:12.5px;background:#18181b;color:#e4e4e7;border-radius:6px;padding:12px;overflow-x:auto;white-space:pre-wrap;word-break:break-word}
+.params{font-size:12px;color:var(--muted);margin-top:8px}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+th{color:var(--muted);font-weight:500;font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+td.num,th.num{text-align:right;font-family:"IBM Plex Mono",monospace}
+.kpi{font-size:40px;font-weight:700;letter-spacing:-.02em}
+.kpi-label{color:var(--muted);font-size:13px}
+.clarify{border-color:var(--warn)}
+.clarify h2 svg{color:var(--warn)}
+.inspector{border-left:1px solid var(--line);padding:16px;background:var(--surface);font-size:13px}
+.linkrow{display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--line)}
+.score{font-family:"IBM Plex Mono",monospace;color:var(--accent);font-weight:500}
+.kv{display:flex;justify-content:space-between;padding:4px 0}
+.kv span:first-child{color:var(--muted)}
+.plan{font-family:"IBM Plex Mono",monospace;font-size:11.5px;color:var(--muted);white-space:pre-wrap}
+.explain{color:#3f3f46}
+footer{padding:16px 24px;border-top:1px solid var(--line);color:var(--muted);font-size:12px}
+@media(max-width:1000px){.layout{grid-template-columns:1fr}nav,.inspector{border:none;border-bottom:1px solid var(--line)}}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg>Queryline</div>
+  <div class="sub">Natural-language analytics over SQLite — schema linking, guarded SQL, chart selection</div>
+  <div class="spacer"></div><span class="badge">sample DB · 30 orders · seeded in code</span>
+</header>
+<div class="layout">
+  <nav>
+    <h3>Try a question</h3>
+    <div id="presets"></div>
+    <h3>Schema</h3>
+    <div class="schema mono" id="schema"></div>
+    <h3>Guard</h3>
+    <div class="schema">Single SELECT only · table allow-list · LIMIT enforced · read-only authorizer in the Python core. Try asking for the "best products" to see clarification instead of a guess.</div>
+  </nav>
+  <main>
+    <form class="ask" id="askForm">
+      <input id="q" value="Revenue by region" aria-label="Question" autocomplete="off">
+      <button type="submit">Ask</button>
+    </form>
+    <div id="out"></div>
+  </main>
+  <aside class="inspector">
+    <h3>Schema linking</h3><div id="linked"></div>
+    <h3>Cost estimate (EXPLAIN)</h3><div id="cost"></div>
+    <h3>Explanation</h3><p class="explain" id="explain"></p>
+  </aside>
+</div>
+<footer>Browser demo re-implements the Python grammar in JavaScript over the same seeded rows. The Python package in <span class="mono">src/queryline</span> is the reference implementation; no LLM is called.</footer>
+<script>
+const DATA = {"customers": [[1, "Acme Retail", "Enterprise", "North", "India", "2023-01-14"], [2, "Beta Stores", "SMB", "South", "India", "2023-03-02"], [3, "Cedar Labs", "Enterprise", "North", "UAE", "2023-05-19"], [4, "Delta Foods", "SMB", "West", "India", "2023-07-08"], [5, "Ember Health", "Mid-Market", "East", "India", "2023-09-21"], [6, "Fjord Supply", "Enterprise", "West", "Norway", "2024-01-11"], [7, "Grain Co", "SMB", "South", "India", "2024-02-03"], [8, "Harbor Tech", "Mid-Market", "North", "Singapore", "2024-04-17"]], "products": [[1, "Analytics Suite", "Software", 499.0], [2, "Data Pipeline", "Software", 299.0], [3, "Sensor Kit", "Hardware", 149.0], [4, "Gateway Unit", "Hardware", 249.0], [5, "Support Plan", "Services", 99.0], [6, "Training Day", "Services", 399.0]], "orders": [[1, 1, 1, "2024-01-05", 4, 499.0, "completed"], [2, 2, 3, "2024-01-12", 10, 149.0, "completed"], [3, 3, 2, "2024-01-20", 2, 299.0, "completed"], [4, 4, 5, "2024-02-03", 6, 99.0, "completed"], [5, 5, 1, "2024-02-14", 1, 499.0, "completed"], [6, 6, 4, "2024-02-22", 8, 249.0, "completed"], [7, 7, 3, "2024-03-04", 12, 149.0, "completed"], [8, 8, 2, "2024-03-15", 3, 299.0, "completed"], [9, 1, 5, "2024-03-28", 4, 99.0, "refunded"], [10, 2, 1, "2024-04-06", 2, 499.0, "completed"], [11, 3, 6, "2024-04-18", 2, 399.0, "completed"], [12, 4, 3, "2024-05-02", 20, 149.0, "completed"], [13, 5, 2, "2024-05-16", 5, 299.0, "completed"], [14, 6, 1, "2024-06-01", 3, 499.0, "completed"], [15, 7, 5, "2024-06-13", 9, 99.0, "completed"], [16, 8, 4, "2024-07-04", 6, 249.0, "completed"], [17, 1, 2, "2024-07-19", 4, 299.0, "completed"], [18, 2, 6, "2024-08-08", 1, 399.0, "completed"], [19, 3, 1, "2024-08-25", 6, 499.0, "completed"], [20, 4, 4, "2024-09-09", 4, 249.0, "pending"], [21, 5, 3, "2024-09-21", 15, 149.0, "completed"], [22, 6, 5, "2024-10-03", 12, 99.0, "completed"], [23, 7, 2, "2024-10-17", 2, 299.0, "completed"], [24, 8, 1, "2024-11-05", 2, 499.0, "completed"], [25, 1, 6, "2024-11-20", 3, 399.0, "completed"], [26, 2, 4, "2024-12-02", 5, 249.0, "completed"], [27, 3, 3, "2024-12-15", 7, 149.0, "completed"], [28, 5, 5, "2025-01-10", 8, 99.0, "completed"], [29, 6, 2, "2025-01-24", 4, 299.0, "completed"], [30, 8, 6, "2025-02-07", 2, 399.0, "completed"]]};
+const customers = Object.fromEntries(DATA.customers.map(c=>[c[0],{name:c[1],segment:c[2],region:c[3],country:c[4]}]));
+const products = Object.fromEntries(DATA.products.map(p=>[p[0],{name:p[1],category:p[2],price:p[3]}]));
+const orders = DATA.orders.map(o=>({id:o[0],customer_id:o[1],product_id:o[2],date:o[3],qty:o[4],price:o[5],status:o[6],
+  region:customers[o[1]].region,segment:customers[o[1]].segment,country:customers[o[1]].country,customer:customers[o[1]].name,
+  category:products[o[2]].category,product:products[o[2]].name,month:o[3].slice(0,7),year:o[3].slice(0,4),revenue:o[4]*o[5]}));
+const METRICS={revenue:{sql:"ROUND(SUM(o.quantity * o.unit_price), 2)",label:"total revenue",fn:rs=>rs.reduce((s,r)=>s+r.revenue,0)},
+ order_count:{sql:"COUNT(*)",label:"number of orders",fn:rs=>rs.length},
+ customer_count:{sql:"COUNT(DISTINCT c.id)",label:"number of customers",fn:rs=>new Set(rs.map(r=>r.customer_id)).size},
+ avg_order_value:{sql:"ROUND(AVG(o.quantity * o.unit_price), 2)",label:"average order value",fn:rs=>rs.length?rs.reduce((s,r)=>s+r.revenue,0)/rs.length:0},
+ units:{sql:"SUM(o.quantity)",label:"units sold",fn:rs=>rs.reduce((s,r)=>s+r.qty,0)}};
+const DIMS={region:"c.region",segment:"c.segment",country:"c.country",customer:"c.name",category:"p.category",product:"p.name",status:"o.status",month:"strftime('%Y-%m', o.order_date)",year:"strftime('%Y', o.order_date)"};
+const VALUES={region:["North","South","East","West"],category:["Software","Hardware","Services"],segment:["Enterprise","SMB","Mid-Market"],status:["completed","pending","refunded"],country:["India","UAE","Norway","Singapore"]};
+const PRESETS=["Revenue by region","Top 3 products by revenue","Monthly revenue trend","How many orders by status?","Revenue in the North region in 2024","Average order value by segment","Units sold by category","Show me the best products","What is recent performance?"];
+const $=id=>document.getElementById(id);
+const fmt=v=>typeof v==="number"?v.toLocaleString(undefined,{maximumFractionDigits:2}):v;
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+function parse(question){
+  const q=question.toLowerCase().trim().replace(/[?.]$/,"");
+  const clarify=[];
+  if(/\b(best|top|worst|leading)\b/.test(q)&&!/revenue|sales|orders|units|quantity|customers|value/.test(q))clarify.push("Best by which metric — revenue, order count, or units sold?");
+  if(/\b(recent|recently|lately)\b/.test(q)&&!/\b(19|20)\d\d\b/.test(q))clarify.push("What period counts as recent — e.g. last 30 days, or a specific year?");
+  if(/\b(performance|doing well|healthy)\b/.test(q))clarify.push("Which measure of performance — revenue, orders, or average order value?");
+  if(clarify.length)return{clarify};
+  let metric=null;
+  if(/average (order )?value|aov/.test(q))metric="avg_order_value";
+  else if(/how many customers|number of customers/.test(q))metric="customer_count";
+  else if(/how many orders|number of orders|orders (by|per)/.test(q))metric="order_count";
+  else if(/units sold|quantity sold/.test(q))metric="units";
+  else if(/revenue|sales/.test(q))metric="revenue";
+  else if(/\borders\b/.test(q))metric="order_count";
+  if(!metric)return{clarify:["Which metric should I compute — revenue, order count, units sold, customer count, or average order value?"]};
+  let dim=null;const dm=q.match(/\b(?:by|per|for each|across)\s+(region|segment|country|customer|category|product|status|month|year)s?\b/);
+  if(dm)dim=dm[1]; else if(/monthly|trend|over time/.test(q))dim="month";
+  else if(/(?:top|bottom|lowest|highest) \d+ (products?|customers?)/.test(q))dim=q.includes("product")?"product":"customer";
+  const filters=[];
+  for(const[d,vals]of Object.entries(VALUES))for(const v of vals)
+    if(new RegExp("\\b"+v.toLowerCase()+"\\b").test(q))filters.push({dim:d,value:v,desc:d+" = "+v});
+  if(metric==="revenue"&&!filters.some(f=>f.dim==="status")&&!q.includes("all statuses"))
+    filters.push({dim:"status",value:"completed",desc:"status = completed (default for revenue)"});
+  const ym=q.match(/\b(20\d\d)\b/);
+  if(ym&&dim!=="year")filters.push({dim:"year",value:ym[1],desc:"year = "+ym[1]});
+  const top=q.match(/\b(?:top|bottom|lowest|first|limit)\s+(\d+)\b/);
+  return{metric,dim,filters,limit:top?Math.min(+top[1],100):null,asc:/\b(bottom|lowest|least|worst)\b/.test(q)};
+}
+function run(p){
+  let rows=orders.filter(o=>p.filters.every(f=>String(o[f.dim])===String(f.value)));
+  let out;
+  if(p.dim){const groups={};rows.forEach(r=>{(groups[r[p.dim]]=groups[r[p.dim]]||[]).push(r)});
+    out=Object.entries(groups).map(([k,rs])=>[k,Math.round(METRICS[p.metric].fn(rs)*100)/100]);
+    out.sort((a,b)=>(p.dim==="month"||p.dim==="year")?String(a[0]).localeCompare(String(b[0])):(p.asc?a[1]-b[1]:b[1]-a[1]));
+  }else out=[[Math.round(METRICS[p.metric].fn(rows)*100)/100]];
+  if(p.limit)out=out.slice(0,p.limit);
+  return out;
+}
+function sqlFor(p){
+  const joins=new Set();
+  if(p.dim&&["region","segment","country","customer"].includes(p.dim))joins.add("c");
+  if(p.dim&&["category","product"].includes(p.dim))joins.add("p");
+  p.filters.forEach(f=>{if(["region","segment","country"].includes(f.dim))joins.add("c");if(f.dim==="category")joins.add("p")});
+  const expr={region:"c.region",segment:"c.segment",country:"c.country",status:"o.status",category:"p.category",year:"strftime('%Y', o.order_date)"};
+  let s="SELECT "+(p.dim?DIMS[p.dim]+" AS "+p.dim+", ":"")+METRICS[p.metric].sql+" AS "+p.metric+"\nFROM orders o";
+  if(joins.has("c"))s+="\nJOIN customers c ON c.id = o.customer_id";
+  if(joins.has("p"))s+="\nJOIN products p ON p.id = o.product_id";
+  if(p.filters.length)s+="\nWHERE "+p.filters.map(f=>expr[f.dim]+" = ?").join(" AND ");
+  if(p.dim)s+="\nGROUP BY "+DIMS[p.dim]+"\nORDER BY "+((p.dim==="month"||p.dim==="year")?p.dim+" ASC":p.metric+(p.asc?" ASC":" DESC"));
+  s+="\nLIMIT "+(p.limit||100);
+  return s;
+}
+function linking(question){
+  const q=question.toLowerCase(),scores=[];
+  const syn={region:["region"],segment:["segment"],category:["category"],status:["status"],order_date:["month","year","date"],unit_price:["revenue","sales"],quantity:["units","quantity"]};
+  const tableOf={region:"customers",segment:"customers",category:"products",status:"orders",order_date:"orders",unit_price:"orders",quantity:"orders"};
+  for(const[col,words]of Object.entries(syn)){let s=0;if(q.includes(col.replace("_"," ")))s+=3;if(words.some(w=>q.includes(w)))s+=2;
+    if(s)scores.push([tableOf[col]+"."+col,s]);}
+  for(const[d,vals]of Object.entries(VALUES))for(const v of vals)
+    if(q.includes(v.toLowerCase()))scores.push([({region:"customers.region",category:"products.category",segment:"customers.segment",status:"orders.status",country:"customers.country"})[d]+" = '"+v+"'",2.5]);
+  return scores.sort((a,b)=>b[1]-a[1]).slice(0,6);
+}
+function chartSVG(rows,dim,metric){
+  if(!dim)return `<div class="kpi">${fmt(rows[0][0])}</div><div class="kpi-label">${METRICS[metric].label}</div>`;
+  const W=640,H=240,pad=8,max=Math.max(...rows.map(r=>r[1]))||1;
+  if(dim==="month"||dim==="year"){
+    const pts=rows.map((r,i)=>[pad+i*(W-2*pad)/Math.max(1,rows.length-1),H-32-(r[1]/max)*(H-64)]);
+    return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="line chart">
+      <line x1="${pad}" y1="${H-32}" x2="${W-pad}" y2="${H-32}" stroke="#e4e4e7"/>
+      <polyline points="${pts.map(p=>p.join(",")).join(" ")}" fill="none" stroke="#0f766e" stroke-width="2"/>
+      ${pts.map((p,i)=>`<circle cx="${p[0]}" cy="${p[1]}" r="3" fill="#0f766e"/><text x="${p[0]}" y="${H-12}" font-size="10" fill="#71717a" text-anchor="middle">${rows[i][0]}</text>`).join("")}</svg>`;
+  }
+  const bw=(W-2*pad)/rows.length;
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="bar chart">
+    <line x1="${pad}" y1="${H-32}" x2="${W-pad}" y2="${H-32}" stroke="#e4e4e7"/>
+    ${rows.map((r,i)=>{const h=(r[1]/max)*(H-64);return `<rect x="${pad+i*bw+6}" y="${H-32-h}" width="${bw-12}" height="${h}" fill="#0f766e" rx="2"/>
+      <text x="${pad+i*bw+bw/2}" y="${H-40-h}" font-size="11" fill="#18181b" text-anchor="middle">${fmt(r[1])}</text>
+      <text x="${pad+i*bw+bw/2}" y="${H-12}" font-size="11" fill="#71717a" text-anchor="middle">${esc(r[0])}</text>`}).join("")}</svg>`;
+}
+const ICON='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg>';
+function ask(question){
+  document.querySelectorAll(".preset").forEach(b=>b.classList.toggle("active",b.textContent===question));
+  const p=parse(question);
+  $("linked").innerHTML=linking(question).map(([k,v])=>`<div class="linkrow"><span class="mono">${esc(k)}</span><span class="score">${v.toFixed(1)}</span></div>`).join("")||'<div class="schema">no schema elements linked</div>';
+  if(p.clarify){
+    $("out").innerHTML=`<div class="card clarify"><h2>${ICON}Clarification needed</h2>${p.clarify.map(c=>`<p>${esc(c)}</p>`).join("")}<p class="params">No SQL was generated. Guessing here would produce a confident, wrong number.</p></div>`;
+    $("cost").innerHTML='<div class="schema">not estimated — no query</div>';
+    $("explain").textContent="The question under-specifies the query, so Queryline asks instead of guessing.";
+    return;
+  }
+  const rows=run(p),sql=sqlFor(p);
+  const kind=!p.dim?"kpi":(p.dim==="month"||p.dim==="year")?"line":"bar";
+  $("out").innerHTML=`
+   <div class="card"><h2>${ICON}Generated SQL (guarded, parameterized)</h2><div class="sql">${esc(sql)}</div>
+     <div class="params mono">params = (${p.filters.map(f=>"'"+f.value+"'").join(", ")})</div></div>
+   <div class="card"><h2>${ICON}Result — ${kind} chart selected by result shape</h2>${chartSVG(rows,p.dim,p.metric)}</div>
+   <div class="card"><h2>${ICON}Rows</h2><table><thead><tr>${p.dim?`<th>${p.dim}</th>`:""}<th class="num">${p.metric}</th></tr></thead>
+     <tbody>${rows.map(r=>`<tr>${p.dim?`<td>${esc(r[0])}</td>`:""}<td class="num">${fmt(r[p.dim?1:0])}</td></tr>`).join("")}</tbody></table></div>`;
+  const indexed=p.filters.some(f=>f.dim==="region");
+  $("cost").innerHTML=`<div class="kv"><span>verdict</span><b>cheap</b></div>
+    <div class="kv"><span>est. rows scanned</span><span class="mono">${indexed?20:40}</span></div>
+    <div class="plan">${indexed?"SEARCH c USING COVERING INDEX idx_customers_region\nSEARCH o USING INDEX idx_orders_customer":"SCAN o\nSEARCH (joined table) USING INTEGER PRIMARY KEY"}</div>
+    <p class="schema">Approximation from EXPLAIN QUERY PLAN; SQLite reports no row estimates. Python core computes this live.</p>`;
+  $("explain").textContent=`Computed ${METRICS[p.metric].label}${p.dim?" grouped by "+p.dim:""}${p.filters.length?", filtered to "+p.filters.map(f=>f.desc).join(", "):""}. Returned ${rows.length} row(s)${rows.length&&p.dim?"; top row is "+rows[0][0]+" = "+fmt(rows[0][1]):""}.`;
+}
+$("presets").innerHTML=PRESETS.map(q=>`<button class="preset" type="button">${q}</button>`).join("");
+document.querySelectorAll(".preset").forEach(b=>b.onclick=()=>{$("q").value=b.textContent;ask(b.textContent)});
+$("askForm").onsubmit=e=>{e.preventDefault();ask($("q").value)};
+$("schema").innerHTML="<b>customers</b> id, name, segment, region, country<br><b>products</b> id, name, category, unit_price<br><b>orders</b> id, customer_id, product_id, order_date, quantity, unit_price, status";
+ask("Revenue by region");
+</script>
+</body>
+</html>
