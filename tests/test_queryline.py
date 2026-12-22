@@ -4,8 +4,16 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from queryline import (Analyst, build_sample_db, choose_chart, introspect,  # noqa: E402
-                       link_schema, parse_intent, run_evaluation, validate_sql)
+from queryline import (  # noqa: E402
+    Analyst,
+    build_sample_db,
+    choose_chart,
+    introspect,
+    link_schema,
+    parse_intent,
+    run_evaluation,
+    validate_sql,
+)
 from queryline.parser import Clarification  # noqa: E402
 
 

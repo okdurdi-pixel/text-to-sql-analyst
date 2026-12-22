@@ -1,5 +1,6 @@
 """Deterministic sample database. Real SQLite, seeded in code, no external data."""
 from __future__ import annotations
+
 import sqlite3
 
 SCHEMA_DDL = """

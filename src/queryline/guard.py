@@ -7,6 +7,7 @@ authorizer denies every non-SELECT action, so even a validation miss cannot
 mutate data; (4) a hard LIMIT is appended when absent.
 """
 from __future__ import annotations
+
 import re
 import sqlite3
 from dataclasses import dataclass, field

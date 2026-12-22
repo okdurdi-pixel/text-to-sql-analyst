@@ -2,6 +2,7 @@
 explanation + chart spec. Every stage's output is returned, so a UI or an
 auditor can inspect the whole chain rather than only the final number."""
 from __future__ import annotations
+
 import sqlite3
 from dataclasses import dataclass, field
 

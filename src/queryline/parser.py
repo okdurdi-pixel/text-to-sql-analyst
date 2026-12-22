@@ -7,10 +7,11 @@ none is claimed: with no ``llm_fn`` the grammar below is the whole system,
 which is exactly what the evaluation set measures.
 """
 from __future__ import annotations
+
 import os
 import re
+from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import Callable
 
 # metric key -> (SQL expression, alias, human label)
 METRICS: dict[str, tuple[str, str, str]] = {

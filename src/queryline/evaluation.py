@@ -4,6 +4,7 @@ question implies ranking). This is the standard text-to-SQL metric and is
 stricter than string match in the ways that matter, looser where SQL has
 equivalent spellings."""
 from __future__ import annotations
+
 import sqlite3
 from dataclasses import dataclass
 

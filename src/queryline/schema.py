@@ -7,6 +7,7 @@ hits, synonym hits, and value hits (e.g. the word "North" matches distinct
 values in customers.region).
 """
 from __future__ import annotations
+
 import re
 import sqlite3
 from dataclasses import dataclass, field
@@ -94,21 +95,29 @@ def link_schema(question: str, schema: dict[str, Table],
     for table in schema.values():
         tscore, treasons = 0.0, []
         if table.name in qtok or table.name.rstrip("s") in qtok:
-            tscore += 3.0; treasons.append("table name mentioned")
+            tscore += 3.0
+            treasons.append("table name mentioned")
         for syn in SYNONYMS.get(table.name, []):
             if syn in q:
-                tscore += 2.0; treasons.append(f"synonym '{syn}'"); break
+                tscore += 2.0
+                treasons.append(f"synonym '{syn}'")
+                break
         for col in table.columns:
             score, reasons = 0.0, []
             if col.name in qtok or col.name.replace("_", " ") in q:
-                score += 3.0; reasons.append("column name mentioned")
+                score += 3.0
+                reasons.append("column name mentioned")
             for syn in SYNONYMS.get(col.name, []):
                 if syn in q:
-                    score += 2.0; reasons.append(f"synonym '{syn}'"); break
+                    score += 2.0
+                    reasons.append(f"synonym '{syn}'")
+                    break
             if conn is not None and col.type.upper() == "TEXT" and not col.primary_key:
                 for val in distinct_values(conn, table.name, col.name):
                     if len(val) > 2 and val.lower() in q:
-                        score += 2.5; reasons.append(f"value '{val}' mentioned"); break
+                        score += 2.5
+                        reasons.append(f"value '{val}' mentioned")
+                        break
             if score:
                 out.append(LinkedElement("column", table.name, col.name, score, reasons))
                 tscore += score * 0.5
